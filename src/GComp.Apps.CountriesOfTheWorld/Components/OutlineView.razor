@@ -1,0 +1,12 @@
+<svg class="outline" viewBox="@($"-{Margin} -{Margin} {Shape.W + 2 * Margin} {Shape.H + 2 * Margin}")" role="img" aria-label="@Label">
+    <path d="@Shape.D" />
+</svg>
+
+@code {
+    private const int Margin = 20;
+
+    [Parameter, EditorRequired] public required Outline Shape { get; set; }
+
+    /// <summary>Darf die Lösung nicht verraten.</summary>
+    [Parameter] public string Label { get; set; } = "Umriss eines Landes";
+}

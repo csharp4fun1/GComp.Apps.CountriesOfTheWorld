@@ -1,0 +1,266 @@
+@font-face {
+    font-family: "Baloo 2";
+    src: url("../fonts/baloo-2-latin-ext-wght-normal.woff2") format("woff2");
+    font-weight: 400 800;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+1E00-1E9F, U+1EF2-1EFF;
+}
+
+@font-face {
+    font-family: "Baloo 2";
+    src: url("../fonts/baloo-2-latin-wght-normal.woff2") format("woff2");
+    font-weight: 400 800;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+02BB-02BC, U+2000-206F, U+20AC;
+}
+
+/* Farben einer Schulwandkarte: Meer, Land, Papier, dazu Signalrot für alles, was man antippt. */
+:root {
+    color-scheme: light dark;
+    --sea: #bfe3ea;
+    --sea-deep: #9fd0da;
+    --paper: #fffdf6;
+    --ink: #12303f;
+    --ink-soft: #456070;
+    --line: #12303f2e;
+    --land: #2f7d4f;
+    --action: #c8371f;
+    --on-action: #ffffff;
+    --right: #1f7a45;
+    --right-bg: #d6f0dc;
+    --wrong: #a92c18;
+    --wrong-bg: #fbdcd3;
+    --radius: 18px;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 106.25%;
+    line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --sea: #0c2a3a;
+        --sea-deep: #16405a;
+        --paper: #14384b;
+        --ink: #f0f6f4;
+        --ink-soft: #aec6cf;
+        --line: #f0f6f433;
+        --land: #6cc48c;
+        --action: #ff8f70;
+        --on-action: #2a0d05;
+        --right: #8fe0a9;
+        --right-bg: #174d38;
+        --wrong: #ffb19c;
+        --wrong-bg: #5a2a22;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--sea);
+    color: var(--ink);
+    min-height: 100dvh;
+}
+
+h1, h2, strong, legend, .brand, .button, .option, .chip, .word, .pair, .verdict, .loading p {
+    font-family: "Baloo 2", system-ui, sans-serif;
+    line-height: 1.15;
+}
+
+h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 700; margin: 0 0 1rem; text-wrap: balance; }
+h1:focus { outline: none; }
+h2 { font-size: 1.3rem; margin: 1.75rem 0 .5rem; }
+p { margin: 0 0 .75rem; }
+a { color: inherit; }
+
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: max(.75rem, env(safe-area-inset-top)) 1rem .75rem;
+}
+
+.brand { font-size: 1.35rem; font-weight: 800; text-decoration: none; }
+.top-link { padding: .5rem; margin-right: -.5rem; }
+
+main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: .5rem 1rem calc(2rem + env(safe-area-inset-bottom));
+}
+
+.flag { display: block; aspect-ratio: 4 / 3; object-fit: contain; filter: drop-shadow(0 0 1px var(--ink)); }
+.outline { display: block; }
+.outline path { fill: var(--land); stroke: var(--land); stroke-width: 1.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+
+/* Startseite */
+.modes { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+
+.mode {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+    padding: 1.25rem;
+    border-radius: var(--radius);
+    background: var(--paper);
+    text-decoration: none;
+    transition: translate .15s;
+}
+
+a.mode:hover { translate: 0 -3px; }
+.mode-text { display: grid; gap: .15rem; }
+.mode-text strong { font-size: 1.3rem; font-weight: 700; }
+.known { color: var(--ink-soft); font-size: .9rem; }
+.mode-outline { grid-column: 1 / -1; background: var(--sea-deep); }
+.mode-outline .outline { height: min(42vh, 340px); width: 100%; }
+.mode-outline strong { font-size: clamp(1.6rem, 5vw, 2.2rem); }
+.mode-outline .known { color: inherit; }
+.mode-flag .flag { width: min(100%, 190px); }
+.pair { display: grid; gap: .35rem; font-size: 1.4rem; font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
+.blank { border: 2px dashed var(--ink-soft); border-radius: 10px; padding: .1rem .75rem; width: 5rem; color: var(--ink-soft); }
+.mode-soon { background: none; border: 2px dashed var(--ink-soft); }
+
+@media (min-width: 720px) {
+    .modes { grid-template-columns: repeat(3, 1fr); }
+    .mode-outline { flex-direction: row; align-items: center; }
+    .mode-outline .outline { width: 60%; }
+    .mode-outline .mode-text { flex: 1; }
+    .mode-soon { grid-column: 1 / -1; }
+}
+
+/* Bedienelemente */
+.button {
+    display: inline-block;
+    border: 2px solid var(--action);
+    border-radius: 999px;
+    background: var(--action);
+    color: var(--on-action);
+    padding: .6rem 1.5rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.button:hover { filter: brightness(1.08); }
+.button:disabled { opacity: .5; cursor: default; filter: none; }
+.button.quiet { background: none; border-color: var(--ink-soft); color: var(--ink); }
+.row { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.setup, .prose, .result { max-width: 640px; margin: 0 auto; background: var(--paper); border-radius: var(--radius); padding: 1.5rem; }
+fieldset { border: 0; padding: 0; margin: 0 0 1.5rem; min-width: 0; }
+legend { font-size: 1.15rem; font-weight: 700; padding: 0; margin-bottom: .5rem; }
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.chip { position: relative; }
+.chip input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.chip span { display: block; border: 2px solid var(--line); border-radius: 999px; padding: .45rem 1rem; font-weight: 600; }
+.chip input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.chip input:focus-visible + span { outline: 3px solid var(--action); outline-offset: 2px; }
+
+/* Spielrunde */
+.game { max-width: 720px; margin: 0 auto; }
+.track { display: flex; gap: .35rem; list-style: none; padding: 0; margin: 0 0 1rem; }
+.track li { flex: 1; height: 10px; border-radius: 5px; background: var(--line); }
+.track .current { background: var(--ink); }
+.track .right { background: var(--right); }
+/* Falsch ist hohl statt nur andersfarbig, damit es auch ohne Rot-Grün-Unterscheidung klar ist. */
+.track .wrong { background: none; border: 2px solid var(--wrong); }
+.question { font-size: clamp(1.3rem, 4vw, 1.7rem); text-align: center; margin-bottom: .75rem; }
+
+.stage {
+    display: grid;
+    place-items: center;
+    height: clamp(180px, 36vh, 340px);
+    margin-bottom: 1rem;
+}
+
+.stage .outline { width: 100%; height: clamp(180px, 36vh, 340px); }
+.stage .flag { height: clamp(150px, 30vh, 280px); max-width: 100%; }
+.word { margin: 0; font-size: clamp(2.1rem, 9vw, 4rem); font-weight: 800; text-align: center; text-wrap: balance; overflow-wrap: anywhere; hyphens: auto; }
+
+.options { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+
+.option {
+    min-height: 4rem;
+    min-width: 0;
+    padding: .6rem .75rem;
+    border: 3px solid transparent;
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 1.15rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    cursor: pointer;
+}
+
+/* Auf Touchgeräten bliebe der Hover-Rahmen sonst bei der nächsten Frage stehen. */
+@media (hover: hover) {
+    .option:not(:disabled):hover { border-color: var(--action); }
+}
+
+.option:disabled { cursor: default; }
+.option.right { background: var(--right-bg); border-color: var(--right); }
+.option.right::before { content: "✓ "; }
+.option.wrong { background: var(--wrong-bg); border-color: var(--wrong); }
+.option.wrong::before { content: "✗ "; }
+.option.faded { opacity: .55; }
+
+.typing { display: grid; gap: .5rem; }
+.typing label { font-weight: 600; }
+.typing input { width: 100%; padding: .75rem 1rem; font: inherit; font-size: 1.25rem; border: 3px solid var(--ink-soft); border-radius: var(--radius); background: var(--paper); color: var(--ink); }
+.typing .row { margin-top: .5rem; }
+
+.feedback {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    gap: .5rem 1rem;
+    align-items: start;
+    margin-top: 1rem;
+    padding: 1rem;
+    border-radius: var(--radius);
+}
+
+.feedback .flag { width: 72px; }
+.feedback p { margin: 0 0 .25rem; }
+.feedback .verdict { font-size: 1.4rem; font-weight: 700; }
+.feedback .button { grid-column: 1 / -1; }
+.is-right { background: var(--right-bg); }
+.is-right .verdict { color: var(--right); }
+.is-wrong { background: var(--wrong-bg); }
+.is-wrong .verdict { color: var(--wrong); }
+
+/* Ergebnis */
+.missed { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.missed li { display: flex; align-items: center; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.missed .flag { width: 56px; flex: none; }
+.missed span { flex: 1; min-width: 0; }
+.missed strong { display: block; font-size: 1.15rem; }
+.missed .outline { width: 56px; height: 48px; flex: none; }
+
+/* Start und Fehler */
+.loading { display: grid; place-content: center; gap: .5rem; min-height: 100dvh; text-align: center; }
+.loading p { font-size: 2rem; font-weight: 800; margin: 0; }
+.loading-bar { height: 10px; border-radius: 5px; background: linear-gradient(var(--action) 0 0) 0 / var(--blazor-load-percentage, 0%) 100% no-repeat var(--line); }
+
+#blazor-error-ui { display: none; position: fixed; inset: auto 0 0; padding: 1rem; background: var(--wrong-bg); color: var(--ink); }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .stage > * { animation: appear .25s ease-out; }
+    @keyframes appear { from { opacity: 0; scale: .94; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mode { transition: none; }
+}

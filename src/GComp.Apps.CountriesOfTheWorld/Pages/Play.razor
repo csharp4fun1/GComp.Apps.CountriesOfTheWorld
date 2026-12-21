@@ -1,0 +1,295 @@
+@page "/spielen/{Slug}"
+@inject CatalogLoader Loader
+@inject ProgressStore Store
+
+<PageTitle>@(mode?.Title ?? "Nicht gefunden") · Länder der Welt</PageTitle>
+
+@if (mode is null)
+{
+    <h1 tabindex="-1">Diesen Spielmodus gibt es nicht</h1>
+    <p><a class="button" href="">Zur Startseite</a></p>
+}
+else if (catalog is null)
+{
+    <p>Länder werden geladen …</p>
+}
+else if (round is null)
+{
+    <form class="setup" @onsubmit="StartAsync">
+        <h1 tabindex="-1">@mode.Title</h1>
+
+        <fieldset>
+            <legend>Wo?</legend>
+            <div class="chips">
+                @foreach (var (value, label) in Continents)
+                {
+                    <label class="chip">
+                        <input type="radio" name="continent" checked="@(settings.Continent == value)"
+                               @onchange="() => settings = settings with { Continent = value }" />
+                        <span>@label</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Wie schwer?</legend>
+            <div class="chips">
+                @foreach (var (value, label) in Difficulties)
+                {
+                    <label class="chip">
+                        <input type="radio" name="difficulty" checked="@(settings.Difficulty == value)"
+                               @onchange="() => settings = settings with { Difficulty = value }" />
+                        <span>@label</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+
+        <fieldset>
+            <legend>Wie antworten?</legend>
+            <div class="chips">
+                <label class="chip">
+                    <input type="radio" name="input" checked="@(!settings.Typing)"
+                           @onchange="() => settings = settings with { Typing = false }" />
+                    <span>Aus vier auswählen</span>
+                </label>
+                <label class="chip">
+                    <input type="radio" name="input" checked="@settings.Typing"
+                           @onchange="() => settings = settings with { Typing = true }" />
+                    <span>Selbst eintippen</span>
+                </label>
+            </div>
+        </fieldset>
+
+        <button class="button" type="submit">Los geht’s</button>
+    </form>
+}
+else if (!round.IsFinished)
+{
+    var target = round.Current.Target;
+    var answer = round.CurrentAnswer;
+
+    <section class="game">
+        <ol class="track" aria-label="@($"Frage {round.Index + 1} von {round.Questions.Count}")">
+            @for (var i = 0; i < round.Questions.Count; i++)
+            {
+                <li class="@TrackClass(i)"></li>
+            }
+        </ol>
+
+        <h1 class="question" tabindex="-1">@mode.Question</h1>
+
+        <div class="stage" @key="target.Code">
+            @switch (mode.Mode)
+            {
+                case GameMode.CountryByOutline:
+                    <OutlineView Shape="catalog.OutlineOf(target)!" />
+                    break;
+                case GameMode.CountryByFlag:
+                    <img class="flag" src="@target.FlagUrl" alt="Gesuchte Flagge" />
+                    break;
+                case GameMode.CapitalOfCountry:
+                    <p class="word" lang="de">@target.Name</p>
+                    break;
+                case GameMode.CountryOfCapital:
+                    <p class="word" lang="de">@target.Capital</p>
+                    break;
+            }
+        </div>
+
+        @if (!settings.Typing)
+        {
+            <div class="options">
+                @foreach (var option in round.Current.Options)
+                {
+                    <button @key="(target.Code, option.Code)" type="button" class="option @OptionClass(option)" disabled="@(answer is not null)"
+                            @onclick="() => ChooseAsync(option)">
+                        @mode.AnswerText(option)
+                    </button>
+                }
+            </div>
+        }
+        else if (answer is null)
+        {
+            <form class="typing" @onsubmit="TypeAsync">
+                <label for="answer">@mode.InputLabel</label>
+                <input id="answer" @ref="input" @bind="typed" @bind:event="oninput" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" />
+                <div class="row">
+                    <button class="button" type="submit" disabled="@string.IsNullOrWhiteSpace(typed)">Prüfen</button>
+                    <button class="button quiet" type="button" @onclick="SkipAsync">Weiß ich nicht</button>
+                </div>
+            </form>
+        }
+
+        <div aria-live="polite">
+            @if (answer is not null)
+            {
+                <div class="feedback @(answer.IsCorrect ? "is-right" : "is-wrong")">
+                    <img class="flag" src="@target.FlagUrl" alt="" />
+                    <div>
+                        <p class="verdict">@(answer.IsCorrect ? "Richtig!" : $"Richtig wäre: {mode.AnswerText(target)}")</p>
+                        @if (settings.Typing && !answer.IsCorrect && answer.Given is not null)
+                        {
+                            <p>Deine Antwort: @answer.Given</p>
+                        }
+                        <p>@target.Name, Hauptstadt @target.Capital, @ContinentName(target.Continent)</p>
+                        @if (target.Note is not null)
+                        {
+                            <p class="note">@target.Note</p>
+                        }
+                    </div>
+                    <button class="button" type="button" @ref="nextButton" @onclick="Next">
+                        @(round.Index + 1 == round.Questions.Count ? "Zum Ergebnis" : "Weiter")
+                    </button>
+                </div>
+            }
+        </div>
+    </section>
+}
+else
+{
+    var missed = round.Missed.ToList();
+
+    <section class="result">
+        <h1 tabindex="-1">@round.CorrectCount von @round.Questions.Count richtig</h1>
+        <p>@Praise(round)</p>
+
+        @if (missed.Count > 0)
+        {
+            <h2>Diese fehlen dir noch</h2>
+            <ul class="missed">
+                @foreach (var country in missed)
+                {
+                    <li>
+                        <img class="flag" src="@country.FlagUrl" alt="" />
+                        <span><strong>@country.Name</strong> @country.Capital</span>
+                        @if (mode.Mode == GameMode.CountryByOutline)
+                        {
+                            <OutlineView Shape="catalog.OutlineOf(country)!" Label="@($"Umriss von {country.Name}")" />
+                        }
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="row">
+            @if (missed.Count > 0)
+            {
+                <button class="button" type="button" @onclick="() => Practise(missed)">Fehler üben</button>
+            }
+            <button class="button @(missed.Count > 0 ? "quiet" : "")" type="button" @onclick="StartAsync">Neue Runde</button>
+            <button class="button quiet" type="button" @onclick="() => round = null">Einstellungen</button>
+            <a class="button quiet" href="">Anderes Spiel</a>
+        </div>
+    </section>
+}
+
+@code {
+    private static readonly (Continent? Value, string Label)[] Continents =
+    [
+        (null, "Ganze Welt"),
+        (Continent.Europe, "Europa"),
+        (Continent.Asia, "Asien"),
+        (Continent.Africa, "Afrika"),
+        (Continent.NorthAmerica, "Nord- und Mittelamerika"),
+        (Continent.SouthAmerica, "Südamerika"),
+        (Continent.Oceania, "Australien und Ozeanien"),
+    ];
+
+    private static readonly (Difficulty Value, string Label)[] Difficulties =
+    [
+        (Difficulty.Easy, "Bekannte Länder"),
+        (Difficulty.Medium, "Auch weniger bekannte"),
+        (Difficulty.Hard, "Alle Länder"),
+    ];
+
+    [Parameter] public string? Slug { get; set; }
+
+    private GameModeInfo? mode;
+    private CountryCatalog? catalog;
+    private RoundSettings settings = new();
+    private Round? round;
+    private string typed = "";
+    private ElementReference input, nextButton;
+    private bool focusPending;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        mode = GameModeInfo.BySlug(Slug);
+        round = null;
+        settings = (await Store.LoadAsync()).Settings;
+        catalog = await Loader.LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Mit der Tastatur soll man ohne Maus durch die Runde kommen: Antwort, Enter, Enter.
+        if (!focusPending || round is null || round.IsFinished) return;
+        focusPending = false;
+        if (round.CurrentAnswer is not null) await nextButton.FocusAsync();
+        else if (settings.Typing) await input.FocusAsync();
+    }
+
+    private async Task StartAsync()
+    {
+        await Store.SaveSettingsAsync(settings);
+        var known = await Store.KnownAsync(mode!.Mode);
+        Begin(Factory().Create(mode, settings, known));
+    }
+
+    private void Practise(IReadOnlyList<Country> countries) =>
+        Begin(Factory().Create(mode!, settings, countries));
+
+    private RoundFactory Factory() => new(catalog!, Random.Shared);
+
+    private void Begin(Round next)
+    {
+        round = next;
+        typed = "";
+        focusPending = true;
+    }
+
+    private Task ChooseAsync(Country option) => FinishAsync(round!.Choose(option));
+
+    private Task SkipAsync() => FinishAsync(round!.Type(null));
+
+    private Task TypeAsync() =>
+        string.IsNullOrWhiteSpace(typed) || round!.CurrentAnswer is not null
+            ? Task.CompletedTask
+            : FinishAsync(round.Type(typed));
+
+    private async Task FinishAsync(Answer answer)
+    {
+        focusPending = true;
+        await Store.RecordAsync(mode!.Mode, answer.Question.Target, answer.IsCorrect);
+    }
+
+    private void Next()
+    {
+        round!.Next();
+        typed = "";
+        focusPending = true;
+    }
+
+    private string TrackClass(int index) =>
+        index < round!.Answers.Count ? (round.Answers[index].IsCorrect ? "right" : "wrong")
+        : index == round.Index ? "current" : "";
+
+    private string OptionClass(Country option)
+    {
+        if (round!.CurrentAnswer is not { } answer) return "";
+        if (option == answer.Question.Target) return "right";
+        return mode!.AnswerText(option) == answer.Given ? "wrong" : "faded";
+    }
+
+    private static string ContinentName(Continent continent) => Continents.First(c => c.Value == continent).Label;
+
+    private static string Praise(Round round) => ((double)round.CorrectCount / round.Questions.Count) switch
+    {
+        1 => "Alles gewusst. Versuch es einmal schwerer oder mit Eintippen.",
+        >= 0.7 => "Stark! Nur noch wenige fehlen.",
+        >= 0.4 => "Gut dabei. Mit den Fehlern üben hilft am meisten.",
+        _ => "Das war schwer. Übe die Fehler gleich noch einmal.",
+    };
+}

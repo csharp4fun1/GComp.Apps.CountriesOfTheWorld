@@ -1,0 +1,15 @@
+{
+  "name": "geodata",
+  "private": true,
+  "type": "module",
+  "description": "Erzeugt outlines.json und kopiert die Flaggen in die Blazor-App.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "d3-geo": "3.1.2",
+    "flag-icons": "7.9.0",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2"
+  }
+}

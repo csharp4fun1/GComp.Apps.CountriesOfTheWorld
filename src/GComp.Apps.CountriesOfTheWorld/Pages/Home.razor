@@ -1,0 +1,80 @@
+@page "/"
+@inject CatalogLoader Loader
+@inject ProgressStore Store
+
+<PageTitle>Länder der Welt</PageTitle>
+
+@if (catalog is not null)
+{
+    <h1 class="visually-hidden" tabindex="-1">Länder der Welt</h1>
+
+    <div class="modes">
+        <a class="mode mode-outline" href="@Info(GameMode.CountryByOutline).Url">
+            <OutlineView Shape="catalog.OutlineOf(outlineSample!)!" />
+            <span class="mode-text">
+                <strong>Kennst du dieses Land?</strong>
+                <span>@Info(GameMode.CountryByOutline).Title</span>
+                @KnownLine(GameMode.CountryByOutline)
+            </span>
+        </a>
+
+        <a class="mode mode-flag" href="@Info(GameMode.CountryByFlag).Url">
+            <img class="flag" src="@flagSample!.FlagUrl" alt="Flagge eines Landes" />
+            <span class="mode-text">
+                <strong>@Info(GameMode.CountryByFlag).Title</strong>
+                @KnownLine(GameMode.CountryByFlag)
+            </span>
+        </a>
+
+        <a class="mode mode-capital" href="@Info(GameMode.CapitalOfCountry).Url">
+            <span class="pair"><span>@capitalSample!.Name</span><span class="blank">?</span></span>
+            <span class="mode-text">
+                <strong>@Info(GameMode.CapitalOfCountry).Title</strong>
+                @KnownLine(GameMode.CapitalOfCountry)
+            </span>
+        </a>
+
+        <a class="mode mode-country" href="@Info(GameMode.CountryOfCapital).Url">
+            <span class="pair"><span class="blank">?</span><span>@countrySample!.Capital</span></span>
+            <span class="mode-text">
+                <strong>@Info(GameMode.CountryOfCapital).Title</strong>
+                @KnownLine(GameMode.CountryOfCapital)
+            </span>
+        </a>
+
+        <div class="mode mode-soon">
+            <span class="mode-text">
+                <strong>Flagge selbst bauen</strong>
+                <span>Für Profis. Kommt noch.</span>
+            </span>
+        </div>
+    </div>
+}
+
+@code {
+    private CountryCatalog? catalog;
+    private Progress progress = new();
+    private Country? outlineSample, flagSample, capitalSample, countrySample;
+
+    protected override async Task OnInitializedAsync()
+    {
+        progress = await Store.LoadAsync();
+        var loaded = await Loader.LoadAsync();
+        outlineSample = Sample(loaded, GameMode.CountryByOutline);
+        flagSample = Sample(loaded, GameMode.CountryByFlag);
+        capitalSample = Sample(loaded, GameMode.CapitalOfCountry);
+        countrySample = Sample(loaded, GameMode.CountryOfCapital);
+        catalog = loaded;
+    }
+
+    private static Country Sample(CountryCatalog catalog, GameMode mode)
+    {
+        var easy = catalog.PlayableIn(mode).Where(c => c.Difficulty == Difficulty.Easy).ToList();
+        return easy[Random.Shared.Next(easy.Count)];
+    }
+
+    private static GameModeInfo Info(GameMode mode) => GameModeInfo.All.First(m => m.Mode == mode);
+
+    private RenderFragment KnownLine(GameMode mode) =>
+        @<span class="known">@(progress.Known.GetValueOrDefault(mode)?.Count ?? 0) von @catalog!.PlayableIn(mode).Count() gewusst</span>;
+}
