@@ -14,6 +14,8 @@ public sealed class CatalogLoader(HttpClient http)
 
         var countries = http.GetFromJsonAsync("data/countries.json", CountryJsonContext.Default.ListCountry);
         var outlines = http.GetFromJsonAsync("data/outlines.json", CountryJsonContext.Default.DictionaryStringOutline);
-        return catalog = new CountryCatalog((await countries)!, (await outlines)!);
+        var flags = http.GetFromJsonAsync("data/flags.json", FlagJsonContext.Default.DictionaryStringFlagSpec);
+        var emblems = http.GetFromJsonAsync("data/emblems.json", FlagJsonContext.Default.DictionaryStringEmblemPosition);
+        return catalog = new CountryCatalog((await countries)!, (await outlines)!, (await flags)!, (await emblems)!);
     }
 }

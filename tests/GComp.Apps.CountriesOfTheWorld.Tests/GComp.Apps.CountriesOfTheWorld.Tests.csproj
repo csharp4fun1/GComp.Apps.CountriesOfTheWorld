@@ -25,6 +25,7 @@
   <ItemGroup>
     <None Include="..\..\src\GComp.Apps.CountriesOfTheWorld\wwwroot\data\*.json" LinkBase="data" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\GComp.Apps.CountriesOfTheWorld\wwwroot\flags\*.svg" LinkBase="flags" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\src\GComp.Apps.CountriesOfTheWorld\wwwroot\emblems\*.svg" LinkBase="emblems" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

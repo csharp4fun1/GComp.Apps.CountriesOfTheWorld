@@ -6,6 +6,7 @@ public enum GameMode
     CountryOfCapital,
     CountryByOutline,
     CountryByFlag,
+    BuildFlag,
 }
 
 /// <summary>Anzeigetexte und Adresse eines Spielmodus.</summary>
@@ -17,6 +18,7 @@ public sealed record GameModeInfo(GameMode Mode, string Slug, string Title, stri
         new(GameMode.CountryOfCapital, "land", "Land gesucht", "In welchem Land ist das die Hauptstadt?", "Land"),
         new(GameMode.CountryByOutline, "umriss", "Umriss erkennen", "Welches Land hat diesen Umriss?", "Land"),
         new(GameMode.CountryByFlag, "flagge", "Flagge erkennen", "Zu welchem Land gehört diese Flagge?", "Land"),
+        new(GameMode.BuildFlag, "flagge-bauen", "Flagge selbst bauen", "Wie sieht die Flagge aus?", "Flagge"),
     ];
 
     public static GameModeInfo? BySlug(string? slug) => All.FirstOrDefault(m => m.Slug == slug);

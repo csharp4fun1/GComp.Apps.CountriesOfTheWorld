@@ -21,7 +21,7 @@ else if (round is null)
         <fieldset>
             <legend>Wo?</legend>
             <div class="chips">
-                @foreach (var (value, label) in Continents)
+                @foreach (var (value, label) in PlayableContinents())
                 {
                     <label class="chip">
                         <input type="radio" name="continent" checked="@(settings.Continent == value)"
@@ -46,21 +46,24 @@ else if (round is null)
             </div>
         </fieldset>
 
-        <fieldset>
-            <legend>Wie antworten?</legend>
-            <div class="chips">
-                <label class="chip">
-                    <input type="radio" name="input" checked="@(!settings.Typing)"
-                           @onchange="() => settings = settings with { Typing = false }" />
-                    <span>Aus vier auswählen</span>
-                </label>
-                <label class="chip">
-                    <input type="radio" name="input" checked="@settings.Typing"
-                           @onchange="() => settings = settings with { Typing = true }" />
-                    <span>Selbst eintippen</span>
-                </label>
-            </div>
-        </fieldset>
+        @if (mode.Mode != GameMode.BuildFlag)
+        {
+            <fieldset>
+                <legend>Wie antworten?</legend>
+                <div class="chips">
+                    <label class="chip">
+                        <input type="radio" name="input" checked="@(!settings.Typing)"
+                               @onchange="() => settings = settings with { Typing = false }" />
+                        <span>Aus vier auswählen</span>
+                    </label>
+                    <label class="chip">
+                        <input type="radio" name="input" checked="@settings.Typing"
+                               @onchange="() => settings = settings with { Typing = true }" />
+                        <span>Selbst eintippen</span>
+                    </label>
+                </div>
+            </fieldset>
+        }
 
         <button class="button" type="submit">Los geht’s</button>
     </form>
@@ -80,7 +83,7 @@ else if (!round.IsFinished)
 
         <h1 class="question" tabindex="-1">@mode.Question</h1>
 
-        <div class="stage" @key="target.Code">
+        <div class="stage @(mode.Mode == GameMode.BuildFlag ? "stage-small" : "")" @key="target.Code">
             @switch (mode.Mode)
             {
                 case GameMode.CountryByOutline:
@@ -90,6 +93,7 @@ else if (!round.IsFinished)
                     <img class="flag" src="@target.FlagUrl" alt="Gesuchte Flagge" />
                     break;
                 case GameMode.CapitalOfCountry:
+                case GameMode.BuildFlag:
                     <p class="word" lang="de">@target.Name</p>
                     break;
                 case GameMode.CountryOfCapital:
@@ -98,7 +102,27 @@ else if (!round.IsFinished)
             }
         </div>
 
-        @if (!settings.Typing)
+        @if (mode.Mode == GameMode.BuildFlag)
+        {
+            if (answer is null)
+            {
+                <FlagBuilder @key="round.Current" Emblems="round.Current.Emblems" OnDone="BuildAsync" />
+            }
+            else if (design is not null)
+            {
+                <div class="compare">
+                    <figure>
+                        <FlagPreview Layout="design.Layout" Colors="design.Colors.Cast<FlagColor?>().ToList()" Emblem="design.Emblem" />
+                        <figcaption>Deine Flagge</figcaption>
+                    </figure>
+                    <figure>
+                        <img class="flag" src="@target.FlagUrl" alt="@($"Flagge von {target.Name}")" />
+                        <figcaption>Das Original</figcaption>
+                    </figure>
+                </div>
+            }
+        }
+        else if (!settings.Typing)
         {
             <div class="options">
                 @foreach (var option in round.Current.Options)
@@ -126,9 +150,20 @@ else if (!round.IsFinished)
             @if (answer is not null)
             {
                 <div class="feedback @(answer.IsCorrect ? "is-right" : "is-wrong")">
-                    <img class="flag" src="@target.FlagUrl" alt="" />
+                    @if (check is null)
+                    {
+                        <img class="flag" src="@target.FlagUrl" alt="" />
+                    }
                     <div>
-                        <p class="verdict">@(answer.IsCorrect ? "Richtig!" : $"Richtig wäre: {mode.AnswerText(target)}")</p>
+                        <p class="verdict">@Verdict(answer)</p>
+                        @if (check is not null)
+                        {
+                            <ul class="parts">
+                                @PartLine("Aufteilung stimmt", check.Layout)
+                                @PartLine("Farben stimmen", check.Colors)
+                                @PartLine("Emblem stimmt", check.Emblem)
+                            </ul>
+                        }
                         @if (settings.Typing && !answer.IsCorrect && answer.Given is not null)
                         {
                             <p>Deine Antwort: @answer.Given</p>
@@ -204,6 +239,8 @@ else
         (Difficulty.Hard, "Alle Länder"),
     ];
 
+    private const int MinCountries = 5;
+
     [Parameter] public string? Slug { get; set; }
 
     private GameModeInfo? mode;
@@ -213,6 +250,8 @@ else
     private string typed = "";
     private ElementReference input, nextButton;
     private bool focusPending;
+    private FlagDesign? design;
+    private FlagCheck? check;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -220,6 +259,7 @@ else
         round = null;
         settings = (await Store.LoadAsync()).Settings;
         catalog = await Loader.LoadAsync();
+        if (mode is not null && PlayableContinents().All(c => c.Value != settings.Continent)) settings = settings with { Continent = null };
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -228,7 +268,7 @@ else
         if (!focusPending || round is null || round.IsFinished) return;
         focusPending = false;
         if (round.CurrentAnswer is not null) await nextButton.FocusAsync();
-        else if (settings.Typing) await input.FocusAsync();
+        else if (settings.Typing && mode!.Mode != GameMode.BuildFlag) await input.FocusAsync();
     }
 
     private async Task StartAsync()
@@ -246,6 +286,8 @@ else
     private void Begin(Round next)
     {
         round = next;
+        design = null;
+        check = null;
         typed = "";
         focusPending = true;
     }
@@ -259,6 +301,13 @@ else
             ? Task.CompletedTask
             : FinishAsync(round.Type(typed));
 
+    private Task BuildAsync(FlagDesign built)
+    {
+        design = built;
+        check = round!.Build(built);
+        return FinishAsync(round.CurrentAnswer!);
+    }
+
     private async Task FinishAsync(Answer answer)
     {
         focusPending = true;
@@ -268,9 +317,28 @@ else
     private void Next()
     {
         round!.Next();
+        design = null;
+        check = null;
         typed = "";
         focusPending = true;
     }
+
+    /// <summary>Kontinente mit genug Ländern für diesen Modus, zum Beispiel hat Ozeanien kaum Streifenflaggen.</summary>
+    private IEnumerable<(Continent? Value, string Label)> PlayableContinents()
+    {
+        var counts = catalog!.PlayableIn(mode!.Mode).CountBy(c => c.Continent).ToDictionary();
+        return Continents.Where(c => c.Value is not { } continent || counts.GetValueOrDefault(continent) >= MinCountries);
+    }
+
+    private string Verdict(Answer answer)
+    {
+        if (answer.IsCorrect) return "Richtig!";
+        if (check is null) return $"Richtig wäre: {mode!.AnswerText(answer.Question.Target)}";
+        return new[] { check.Layout, check.Colors, check.Emblem }.Any(ok => ok) ? "Noch nicht ganz" : "Leider falsch";
+    }
+
+    private RenderFragment PartLine(string text, bool ok) =>
+        @<li class="@(ok ? "ok" : "not-ok")">@text@(ok ? "" : " nicht")</li>;
 
     private string TrackClass(int index) =>
         index < round!.Answers.Count ? (round.Answers[index].IsCorrect ? "right" : "wrong")
@@ -287,7 +355,7 @@ else
 
     private static string Praise(Round round) => ((double)round.CorrectCount / round.Questions.Count) switch
     {
-        1 => "Alles gewusst. Versuch es einmal schwerer oder mit Eintippen.",
+        1 => "Alles gewusst. Versuch es einmal schwerer.",
         >= 0.7 => "Stark! Nur noch wenige fehlen.",
         >= 0.4 => "Gut dabei. Mit den Fehlern üben hilft am meisten.",
         _ => "Das war schwer. Übe die Fehler gleich noch einmal.",

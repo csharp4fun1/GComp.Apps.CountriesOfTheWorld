@@ -10,7 +10,7 @@ Lern- und Spaßspiel zu den Ländern der Erde. Blazor WebAssembly auf .NET 10, i
 | Hauptstadt → Land | `/spielen/land` |
 | Umriss → Land | `/spielen/umriss` |
 | Flagge → Land | `/spielen/flagge` |
-| Flagge selbst bauen (Profis) | noch nicht umgesetzt |
+| Flagge selbst bauen (Profis) | `/spielen/flagge-bauen` |
 
 Jede Runde hat bis zu zehn Fragen. Kontinent, Schwierigkeit und Antwortart (vier Antworten oder Eintippen) sind wählbar.
 
@@ -40,6 +40,8 @@ Bei Betrieb in einem Unterverzeichnis `<base href>` in `index.html` und `base` i
 
 `wwwroot/data/countries.json` wird von Hand gepflegt: Name, Hauptstadt, Kontinent, Schwierigkeit (1 bis 3), weitere gültige Schreibweisen und ein optionaler Hinweis, der nach der Antwort erscheint.
 
+`wwwroot/data/flags.json` beschreibt von Hand den Aufbau der Flaggen für das Selbstbauen: Aufteilung, Farben und Emblem. Flaggen mit anderen Grundformen (Kreuze, Dreiecke, Diagonalen) fehlen dort und kommen in diesem Modus nicht vor. Embleme mit gleicher Beschreibung gelten als gleich.
+
 `wwwroot/data/outlines.json` und `wwwroot/flags` sind generiert und werden so aktualisiert:
 
 ```sh
@@ -47,6 +49,8 @@ cd tools/geodata
 npm ci
 npm run build
 ```
+
+`npm run emblems` löst die Embleme aus den Flaggen heraus (`wwwroot/emblems`, `wwwroot/data/emblems.json`). Das ist nötig, wenn sich `flags.json` oder die Flaggen ändern, und braucht einmalig `npx playwright install chromium`.
 
 Ausschnitte (ohne Überseegebiete) und die Zuordnung umstrittener Gebiete stehen kommentiert in `build.mjs`.
 

@@ -1,0 +1,50 @@
+<div class="design @(Layout == FlagLayout.Columns ? "columns" : "")" role="group" aria-label="Deine Flagge">
+    @for (var i = 0; i < Colors.Count; i++)
+    {
+        var index = i;
+        var css = $"field {(Colors[i] is { } color ? ColorClass(color) : "empty")} {(index == Selected ? "selected" : "")}";
+        @if (OnSelect.HasDelegate)
+        {
+            <button type="button" class="@css" aria-pressed="@(index == Selected ? "true" : "false")"
+                    aria-label="@($"Feld {index + 1}: {(Colors[index] is { } c ? ColorName(c) : "noch ohne Farbe")}")"
+                    @onclick="() => OnSelect.InvokeAsync(index)"></button>
+        }
+        else
+        {
+            <span class="@css"></span>
+        }
+    }
+    @if (Emblem is not null)
+    {
+        <img src="@Emblem.Url" alt="@Emblem.Name" style="@Place(Emblem.Position)" />
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public FlagLayout Layout { get; set; }
+
+    /// <summary>Farbe je Streifen, null solange keine gewählt ist.</summary>
+    [Parameter, EditorRequired] public required IReadOnlyList<FlagColor?> Colors { get; set; }
+
+    [Parameter] public Emblem? Emblem { get; set; }
+    [Parameter] public int? Selected { get; set; }
+    [Parameter] public EventCallback<int> OnSelect { get; set; }
+
+    public static string ColorClass(FlagColor color) => $"c-{color.ToString().ToLowerInvariant()}";
+
+    public static string ColorName(FlagColor color) => color switch
+    {
+        FlagColor.Red => "Rot",
+        FlagColor.Orange => "Orange",
+        FlagColor.Yellow => "Gelb",
+        FlagColor.Green => "Grün",
+        FlagColor.LightBlue => "Hellblau",
+        FlagColor.Blue => "Blau",
+        FlagColor.White => "Weiß",
+        _ => "Schwarz",
+    };
+
+    // CSS braucht Dezimalpunkte, auch wenn der Browser auf Deutsch steht.
+    private static string Place(EmblemPosition p) =>
+        FormattableString.Invariant($"left:{p.X}%;top:{p.Y}%;width:{p.W}%;height:{p.H}%");
+}

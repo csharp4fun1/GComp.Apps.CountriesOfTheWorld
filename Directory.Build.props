@@ -1,0 +1,10 @@
+<Project>
+
+  <!-- Dieses Repository verwendet SHA-256-Commits. SourceLink im .NET 10 SDK akzeptiert nur SHA-1
+       und bricht sonst den Build ab. Die App braucht SourceLink nicht. -->
+  <PropertyGroup>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+
+</Project>

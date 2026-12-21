@@ -42,12 +42,14 @@
             </span>
         </a>
 
-        <div class="mode mode-soon">
+        <a class="mode mode-build" href="@Info(GameMode.BuildFlag).Url">
+            <FlagPreview Layout="FlagLayout.Columns" Colors="[FlagColor.Green, null, FlagColor.Red]" />
             <span class="mode-text">
-                <strong>Flagge selbst bauen</strong>
-                <span>Für Profis. Kommt noch.</span>
+                <strong>@Info(GameMode.BuildFlag).Title</strong>
+                <span>Für Profis: Streifen, Farben und Emblem</span>
+                @KnownLine(GameMode.BuildFlag)
             </span>
-        </div>
+        </a>
     </div>
 }
 

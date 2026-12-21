@@ -3,7 +3,14 @@ namespace GComp.Apps.CountriesOfTheWorld.Game;
 /// <summary>Auswahl vor dem Start einer Runde. <see cref="Continent"/> ist null für die ganze Welt.</summary>
 public sealed record RoundSettings(Continent? Continent = null, Difficulty Difficulty = Difficulty.Easy, bool Typing = false);
 
-public sealed record Question(Country Target, IReadOnlyList<Country> Options);
+public sealed record Question(Country Target, IReadOnlyList<Country> Options)
+{
+    /// <summary>Die gesuchte Flagge, nur beim Bauen.</summary>
+    public FlagSpec? Flag { get; init; }
+
+    /// <summary>Embleme zur Auswahl, nur beim Bauen. "Kein Emblem" ist immer zusätzlich möglich.</summary>
+    public IReadOnlyList<Emblem> Emblems { get; init; } = [];
+}
 
 public sealed record Answer(Question Question, bool IsCorrect, string? Given);
 
@@ -37,6 +44,14 @@ public sealed class Round(GameModeInfo mode, IReadOnlyList<Question> questions, 
             alsoRight.SelectMany(Mode.AcceptedAnswers),
             allCountries.Except(alsoRight).SelectMany(Mode.AcceptedAnswers));
         return Record(correct, string.IsNullOrWhiteSpace(text) ? null : text.Trim());
+    }
+
+    public FlagCheck Build(FlagDesign design)
+    {
+        var flag = Current.Flag ?? throw new InvalidOperationException("In diesem Modus wird keine Flagge gebaut.");
+        var check = flag.Check(design);
+        Record(check.IsCorrect, null);
+        return check;
     }
 
     public void Next()
