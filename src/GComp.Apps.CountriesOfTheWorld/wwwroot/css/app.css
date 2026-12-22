@@ -91,8 +91,18 @@ a { color: inherit; }
 main {
     max-width: 960px;
     margin: 0 auto;
-    padding: .5rem 1rem calc(2rem + env(safe-area-inset-bottom));
+    padding: .5rem 1rem 1.5rem;
 }
+
+.bottom {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 1rem calc(1rem + env(safe-area-inset-bottom));
+    text-align: center;
+    font-size: .9rem;
+}
+.bottom a { display: inline-block; padding: .5rem; }
+address { margin: 0 0 .75rem; font-style: normal; font-weight: 600; }
 
 .flag { display: block; aspect-ratio: 4 / 3; object-fit: contain; filter: drop-shadow(0 0 1px var(--ink)); }
 .outline { display: block; }
