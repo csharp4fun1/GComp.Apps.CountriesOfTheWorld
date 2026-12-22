@@ -1,0 +1,58 @@
+name: App veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      APP: src/GComp.Apps.CountriesOfTheWorld
+    steps:
+      # Ab v6.0.3 nötig: ältere Versionen scheitern an SHA-256-Repositories.
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet test
+
+      # Pages liefert die App unter /<Repository>/ aus. Das muss vor dem Publish passieren,
+      # weil der Service Worker index.html gegen den beim Publish berechneten Hash prüft.
+      - name: Basispfad setzen
+        run: |
+          sed -i 's|<base href="/" />|<base href="/${{ github.event.repository.name }}/" />|' "$APP/wwwroot/index.html"
+          grep -q '<base href="/${{ github.event.repository.name }}/" />' "$APP/wwwroot/index.html"
+
+      - run: dotnet publish "$APP" -c Release -o publish
+
+      # Pages kennt keine Umleitung auf index.html, zeigt aber 404.html für unbekannte Pfade.
+      - name: Direktaufrufe von Unterseiten ermöglichen
+        run: cp publish/wwwroot/index.html publish/wwwroot/404.html
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: publish/wwwroot
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
