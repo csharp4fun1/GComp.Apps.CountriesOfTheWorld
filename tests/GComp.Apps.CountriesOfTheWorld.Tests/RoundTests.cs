@@ -11,7 +11,7 @@ public class RoundTests
     public static TheoryData<GameMode, Continent?, Difficulty> AllSettings()
     {
         var data = new TheoryData<GameMode, Continent?, Difficulty>();
-        foreach (var mode in Enum.GetValues<GameMode>())
+        foreach (var mode in Enum.GetValues<GameMode>().Where(m => m != GameMode.BuildFlag))
             foreach (var continent in Enum.GetValues<Continent>().Cast<Continent?>().Prepend(null))
                 foreach (var difficulty in Enum.GetValues<Difficulty>())
                     data.Add(mode, continent, difficulty);

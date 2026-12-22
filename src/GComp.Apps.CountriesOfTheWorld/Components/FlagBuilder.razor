@@ -1,0 +1,124 @@
+<div class="builder">
+    <ol class="steps">
+        <li><button type="button" class="@StepClass(Step.Layout)" @onclick="() => step = Step.Layout">1. Aufteilung</button></li>
+        <li><button type="button" class="@StepClass(Step.Colors)" disabled="@(layout is null)" @onclick="() => step = Step.Colors">2. Farben</button></li>
+        <li><button type="button" class="@StepClass(Step.Emblem)" disabled="@(!ColorsDone)" @onclick="() => step = Step.Emblem">3. Emblem</button></li>
+    </ol>
+
+    @if (step == Step.Layout)
+    {
+        <div class="layouts">
+            @foreach (var (value, count, label) in Layouts)
+            {
+                <button type="button" class="tile @(layout == value && colors.Count == count ? "chosen" : "")" @onclick="() => ChooseLayout(value, count)">
+                    <FlagPreview Layout="value" Colors="new FlagColor?[count]" />
+                    <span>@label</span>
+                </button>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="canvas">
+            <FlagPreview Layout="layout!.Value" Colors="colors" Emblem="emblem"
+                         Selected="@(step == Step.Colors ? selected : null)"
+                         OnSelect="SelectField" />
+        </div>
+
+        @if (step == Step.Colors)
+        {
+            <div class="palette">
+                @foreach (var color in Enum.GetValues<FlagColor>())
+                {
+                    <button type="button" class="swatch" @onclick="() => Paint(color)">
+                        <span class="@FlagPreview.ColorClass(color)"></span>
+                        @FlagPreview.ColorName(color)
+                    </button>
+                }
+            </div>
+            <button type="button" class="button" disabled="@(!ColorsDone)" @onclick="() => step = Step.Emblem">Weiter zum Emblem</button>
+        }
+        else
+        {
+            <div class="emblems">
+                <button type="button" class="tile @(emblemChosen && emblem is null ? "chosen" : "")" @onclick="() => ChooseEmblem(null)">
+                    <span class="no-emblem">Kein Emblem</span>
+                </button>
+                @foreach (var option in Emblems)
+                {
+                    <button type="button" class="tile @(emblem == option ? "chosen" : "")" title="@option.Name" @onclick="() => ChooseEmblem(option)">
+                        <img src="@option.Url" alt="@option.Name" />
+                    </button>
+                }
+            </div>
+            <button type="button" class="button" disabled="@(!emblemChosen)" @onclick="DoneAsync">Prüfen</button>
+        }
+    }
+</div>
+
+@code {
+    private enum Step
+    {
+        Layout,
+        Colors,
+        Emblem,
+    }
+
+    private static readonly (FlagLayout Layout, int Count, string Label)[] Layouts =
+    [
+        (FlagLayout.Plain, 1, "Einfarbig"),
+        (FlagLayout.Stripes, 2, "2 Streifen"),
+        (FlagLayout.Stripes, 3, "3 Streifen"),
+        (FlagLayout.Stripes, 4, "4 Streifen"),
+        (FlagLayout.Stripes, 5, "5 Streifen"),
+        (FlagLayout.Columns, 2, "2 Spalten"),
+        (FlagLayout.Columns, 3, "3 Spalten"),
+        (FlagLayout.Columns, 4, "4 Spalten"),
+        (FlagLayout.Columns, 5, "5 Spalten"),
+    ];
+
+    [Parameter, EditorRequired] public required IReadOnlyList<Emblem> Emblems { get; set; }
+    [Parameter] public EventCallback<FlagDesign> OnDone { get; set; }
+
+    private Step step = Step.Layout;
+    private FlagLayout? layout;
+    private List<FlagColor?> colors = [];
+    private int selected;
+    private Emblem? emblem;
+    private bool emblemChosen;
+
+    private bool ColorsDone => layout is not null && colors.All(c => c is not null);
+
+    private void ChooseLayout(FlagLayout value, int count)
+    {
+        layout = value;
+        // Schon gewählte Farben bleiben erhalten, wenn man die Aufteilung noch einmal ändert.
+        colors = Enumerable.Range(0, count).Select(i => colors.ElementAtOrDefault(i)).ToList();
+        selected = Math.Max(0, colors.IndexOf(null));
+        step = Step.Colors;
+    }
+
+    private void SelectField(int index)
+    {
+        selected = index;
+        step = Step.Colors;
+    }
+
+    private void Paint(FlagColor color)
+    {
+        colors[selected] = color;
+        var next = colors.IndexOf(null);
+        if (next >= 0) selected = next;
+    }
+
+    private void ChooseEmblem(Emblem? value)
+    {
+        emblem = value;
+        emblemChosen = true;
+    }
+
+    private Task DoneAsync() =>
+        OnDone.InvokeAsync(new FlagDesign(layout!.Value, colors.Select(c => c!.Value).ToList(), emblem));
+
+    private string StepClass(Step value) => value == step ? "current" : "";
+}
