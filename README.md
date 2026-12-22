@@ -29,7 +29,14 @@ dotnet publish src/GComp.Apps.CountriesOfTheWorld -c Release -o publish
 
 `publish/wwwroot` ist eine statische Website. Der Webserver muss unbekannte Pfade auf `index.html` umleiten. Offline-Betrieb und Installation gehen nur mit der veröffentlichten Version über HTTPS (oder `localhost`), nicht mit `dotnet run`.
 
-Bei Betrieb in einem Unterverzeichnis `<base href>` in `index.html` und `base` in `service-worker.published.js` anpassen.
+Bei Betrieb in einem Unterverzeichnis `<base href>` in `index.html` vor dem Publish anpassen.
+
+## Veröffentlichen
+
+Jeder Push auf `main` testet die App und veröffentlicht sie über GitHub Pages (`.github/workflows/pages.yml`):
+<https://csharp4fun1.github.io/GComp.Apps.CountriesOfTheWorld/>
+
+Einmalig nötig: in den Repository-Einstellungen unter „Pages“ als Quelle „GitHub Actions“ wählen.
 
 ## Aufbau
 
