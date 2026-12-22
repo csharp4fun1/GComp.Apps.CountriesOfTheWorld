@@ -1,0 +1,160 @@
+@page "/turnier"
+@inject CatalogLoader Loader
+@inject ProgressStore Store
+
+<PageTitle>Turnier · Länder der Welt</PageTitle>
+
+@if (catalog is null)
+{
+    <p>Länder werden geladen …</p>
+}
+else if (round is null)
+{
+    <section class="game">
+        <h1 tabindex="-1">Turnier</h1>
+        <p>Zehn Aufgaben. Wie schwer soll es werden?</p>
+
+        <div class="levels">
+            @foreach (var tournament in TournamentInfo.All)
+            {
+                <button type="button" class="level" @onclick="() => Start(tournament)">
+                    <LevelBars Filled="(int)tournament.Level + 1" />
+                    <span class="mode-text">
+                        <strong>@tournament.Title</strong>
+                        <span>@tournament.Description</span>
+                        @if (progress.TournamentBest.TryGetValue(tournament.Level, out var best))
+                        {
+                            <span class="known">Bestes Ergebnis: @best von @RoundFactory.QuestionsPerRound</span>
+                        }
+                    </span>
+                </button>
+            }
+        </div>
+    </section>
+}
+else if (!round.IsFinished)
+{
+    <RoundView @key="round" Round="round" Catalog="catalog" OnFinished="FinishAsync" />
+}
+else
+{
+    <section class="result">
+        <h1 tabindex="-1" @ref="heading">@round.CorrectCount von @round.Questions.Count richtig</h1>
+        <p>Turnier „@current!.Title“ geschafft. @Praise()</p>
+
+        <h2>Alle Aufgaben und Antworten</h2>
+        <ol class="answers">
+            @foreach (var answer in round.Answers)
+            {
+                var mode = answer.Question.Mode;
+                var target = answer.Question.Target;
+                <li>
+                    @if (mode.Mode == GameMode.CountryByOutline)
+                    {
+                        <OutlineView Shape="catalog.OutlineOf(target)!" Label="@($"Umriss von {target.Name}")" />
+                    }
+                    else if (answer.Design is { } design)
+                    {
+                        <div class="built">
+                            <FlagPreview Layout="design.Layout" Colors="design.Colors.Cast<FlagColor?>().ToList()" Emblem="design.Emblem" />
+                            @if (!answer.IsCorrect)
+                            {
+                                <img class="flag" src="@target.FlagUrl" alt="@($"Flagge von {target.Name}")" />
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <img class="flag" src="@target.FlagUrl" alt="@($"Flagge von {target.Name}")" />
+                    }
+                    <div>
+                        <p class="task">@TaskText(answer.Question)</p>
+                        <p class="given @(answer.IsCorrect ? "right" : "wrong")">
+                            <span class="visually-hidden">@(answer.IsCorrect ? "Richtig:" : "Falsch:")</span>
+                            @GivenText(answer)
+                        </p>
+                        @if (!answer.IsCorrect)
+                        {
+                            @if (answer.Design is null)
+                            {
+                                <p>Richtig wäre: <strong>@mode.AnswerText(target)</strong></p>
+                            }
+                            else
+                            {
+                                <p>Oben deine Flagge, unten das Original</p>
+                            }
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+
+        <div class="row">
+            <button class="button" type="button" @onclick="() => Start(current)">Noch einmal</button>
+            <button class="button quiet" type="button" @onclick="() => round = null">Andere Schwierigkeit</button>
+            <a class="button quiet" href="">Anderes Spiel</a>
+        </div>
+    </section>
+}
+
+@code {
+    private CountryCatalog? catalog;
+    private Progress progress = new();
+    private TournamentInfo? current;
+    private Round? round;
+    private ElementReference heading;
+    private bool showResultFromTop;
+
+    protected override async Task OnInitializedAsync()
+    {
+        progress = await Store.LoadAsync();
+        catalog = await Loader.LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Die Zusammenfassung ist lang, sonst stünde man nach der letzten Frage mitten darin.
+        if (!showResultFromTop) return;
+        showResultFromTop = false;
+        await heading.FocusAsync();
+    }
+
+    private void Start(TournamentInfo tournament)
+    {
+        current = tournament;
+        round = new RoundFactory(catalog!, Random.Shared).Create(tournament);
+    }
+
+    private async Task FinishAsync()
+    {
+        showResultFromTop = true;
+        await Store.RecordTournamentAsync(current!.Level, round!.CorrectCount);
+    }
+
+    private static string TaskText(Question question) => question.Mode.Mode switch
+    {
+        GameMode.CapitalOfCountry => $"Hauptstadt gesucht: {question.Target.Name}",
+        GameMode.CountryOfCapital => $"Land gesucht: Hauptstadt {question.Target.Capital}",
+        GameMode.BuildFlag => $"Flagge bauen: {question.Target.Name}",
+        _ => question.Mode.Title,
+    };
+
+    private static string GivenText(Answer answer)
+    {
+        if (answer.Check is not { } check) return answer.Given ?? "Nicht gewusst";
+        if (check.IsCorrect) return "Alles stimmt";
+        var wrong = new[] { (check.Layout, "Aufteilung"), (check.Colors, "Farben"), (check.Emblem, "Emblem") }
+            .Where(part => !part.Item1)
+            .Select(part => part.Item2);
+        return $"Nicht richtig: {string.Join(", ", wrong)}";
+    }
+
+    private string Praise() => round!.CorrectCount switch
+    {
+        10 when current!.Level == TournamentLevel.Hero => "Du bist der Super-Hero der Geografie!",
+        >= 8 when current!.Level != TournamentLevel.Hero => "Stark! Trau dich an die nächste Schwierigkeit.",
+        >= 8 => "Ganz knapp am Super-Hero vorbei!",
+        >= 5 => "Gut gemacht!",
+        _ => "Das war knifflig. Beim nächsten Mal weißt du schon mehr.",
+    };
+}

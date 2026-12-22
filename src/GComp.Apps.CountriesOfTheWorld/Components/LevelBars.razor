@@ -1,0 +1,11 @@
+<span class="bars" aria-hidden="true">
+    @for (var i = 1; i <= TournamentInfo.All.Count; i++)
+    {
+        <span class="@(i <= Filled ? "filled" : "")" style="height:@(i * 100 / TournamentInfo.All.Count)%"></span>
+    }
+</span>
+
+@code {
+    /// <summary>Wie viele Stufen ausgefüllt sind, von links gezählt.</summary>
+    [Parameter, EditorRequired] public int Filled { get; set; }
+}

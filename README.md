@@ -11,8 +11,11 @@ Lern- und Spaßspiel zu den Ländern der Erde. Blazor WebAssembly auf .NET 10, i
 | Umriss → Land | `/spielen/umriss` |
 | Flagge → Land | `/spielen/flagge` |
 | Flagge selbst bauen (Profis) | `/spielen/flagge-bauen` |
+| Turnier in fünf Schwierigkeiten | `/turnier` |
 
 Jede Runde hat bis zu zehn Fragen. Kontinent, Schwierigkeit und Antwortart (vier Antworten oder Eintippen) sind wählbar.
+
+Ein Turnier mischt zehn Aufgaben aus mehreren Modi und zeigt am Ende alle Aufgaben mit den gegebenen Antworten. Welche Aufgaben und Länder in welcher Schwierigkeit vorkommen, steht in `Game/Tournament.cs`.
 
 ## Starten
 
