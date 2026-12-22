@@ -13,6 +13,19 @@ public enum Continent
     Oceania,
 }
 
+public static class ContinentNames
+{
+    public static string Label(this Continent continent) => continent switch
+    {
+        Continent.Europe => "Europa",
+        Continent.Asia => "Asien",
+        Continent.Africa => "Afrika",
+        Continent.NorthAmerica => "Nord- und Mittelamerika",
+        Continent.SouthAmerica => "Südamerika",
+        _ => "Australien und Ozeanien",
+    };
+}
+
 public enum Difficulty
 {
     Easy = 1,

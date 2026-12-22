@@ -1,0 +1,182 @@
+@inject ProgressStore Store
+
+@if (!Round.IsFinished)
+{
+    var mode = Round.Current.Mode;
+    var target = Round.Current.Target;
+    var answer = Round.CurrentAnswer;
+
+    <section class="game">
+        <ol class="track" aria-label="@($"Frage {Round.Index + 1} von {Round.Questions.Count}")">
+            @for (var i = 0; i < Round.Questions.Count; i++)
+            {
+                <li class="@TrackClass(i)"></li>
+            }
+        </ol>
+
+        <h1 class="question" tabindex="-1">@mode.Question</h1>
+
+        <div class="stage @(mode.Mode == GameMode.BuildFlag ? "stage-small" : "")" @key="Round.Index">
+            @switch (mode.Mode)
+            {
+                case GameMode.CountryByOutline:
+                    <OutlineView Shape="Catalog.OutlineOf(target)!" />
+                    break;
+                case GameMode.CountryByFlag:
+                    <img class="flag" src="@target.FlagUrl" alt="Gesuchte Flagge" />
+                    break;
+                case GameMode.CapitalOfCountry:
+                case GameMode.BuildFlag:
+                    <p class="word" lang="de">@target.Name</p>
+                    break;
+                case GameMode.CountryOfCapital:
+                    <p class="word" lang="de">@target.Capital</p>
+                    break;
+            }
+        </div>
+
+        @if (mode.Mode == GameMode.BuildFlag)
+        {
+            if (answer is null)
+            {
+                <FlagBuilder @key="target.Code" Emblems="Round.Current.Emblems" OnDone="BuildAsync" />
+            }
+            else if (answer.Design is { } design)
+            {
+                <div class="compare">
+                    <figure>
+                        <FlagPreview Layout="design.Layout" Colors="design.Colors.Cast<FlagColor?>().ToList()" Emblem="design.Emblem" />
+                        <figcaption>Deine Flagge</figcaption>
+                    </figure>
+                    <figure>
+                        <img class="flag" src="@target.FlagUrl" alt="@($"Flagge von {target.Name}")" />
+                        <figcaption>Das Original</figcaption>
+                    </figure>
+                </div>
+            }
+        }
+        else if (!Round.Typing)
+        {
+            <div class="options">
+                @foreach (var option in Round.Current.Options)
+                {
+                    <button @key="(target.Code, option.Code)" type="button" class="option @OptionClass(option)" disabled="@(answer is not null)"
+                            @onclick="() => ChooseAsync(option)">
+                        @mode.AnswerText(option)
+                    </button>
+                }
+            </div>
+        }
+        else if (answer is null)
+        {
+            <form class="typing" @onsubmit="TypeAsync">
+                <label for="answer">@mode.InputLabel</label>
+                <input id="answer" @ref="input" @bind="typed" @bind:event="oninput" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" />
+                <div class="row">
+                    <button class="button" type="submit" disabled="@string.IsNullOrWhiteSpace(typed)">Prüfen</button>
+                    <button class="button quiet" type="button" @onclick="SkipAsync">Weiß ich nicht</button>
+                </div>
+            </form>
+        }
+
+        <div aria-live="polite">
+            @if (answer is not null)
+            {
+                <div class="feedback @(answer.IsCorrect ? "is-right" : "is-wrong")">
+                    @if (answer.Check is null)
+                    {
+                        <img class="flag" src="@target.FlagUrl" alt="" />
+                    }
+                    <div>
+                        <p class="verdict">@Verdict(answer)</p>
+                        @if (answer.Check is { } check)
+                        {
+                            <ul class="parts">
+                                @PartLine("Aufteilung stimmt", check.Layout)
+                                @PartLine("Farben stimmen", check.Colors)
+                                @PartLine("Emblem stimmt", check.Emblem)
+                            </ul>
+                        }
+                        @if (Round.Typing && !answer.IsCorrect && answer.Given is not null)
+                        {
+                            <p>Deine Antwort: @answer.Given</p>
+                        }
+                        <p>@target.Name, Hauptstadt @target.Capital, @target.Continent.Label()</p>
+                        @if (target.Note is not null)
+                        {
+                            <p class="note">@target.Note</p>
+                        }
+                    </div>
+                    <button class="button" type="button" @ref="nextButton" @onclick="NextAsync">
+                        @(Round.Index + 1 == Round.Questions.Count ? "Zum Ergebnis" : "Weiter")
+                    </button>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public required Round Round { get; set; }
+    [Parameter, EditorRequired] public required CountryCatalog Catalog { get; set; }
+    [Parameter] public EventCallback OnFinished { get; set; }
+
+    private string typed = "";
+    private ElementReference input, nextButton;
+    private bool focusPending = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Mit der Tastatur soll man ohne Maus durch die Runde kommen: Antwort, Enter, Enter.
+        if (!focusPending || Round.IsFinished) return;
+        focusPending = false;
+        if (Round.CurrentAnswer is not null) await nextButton.FocusAsync();
+        else if (Round.Typing && Round.Current.Mode.Mode != GameMode.BuildFlag) await input.FocusAsync();
+    }
+
+    private Task ChooseAsync(Country option) => RecordAsync(Round.Choose(option));
+
+    private Task SkipAsync() => RecordAsync(Round.Type(null));
+
+    private Task TypeAsync() =>
+        string.IsNullOrWhiteSpace(typed) || Round.CurrentAnswer is not null
+            ? Task.CompletedTask
+            : RecordAsync(Round.Type(typed));
+
+    private Task BuildAsync(FlagDesign design) => RecordAsync(Round.Build(design));
+
+    private async Task RecordAsync(Answer answer)
+    {
+        focusPending = true;
+        await Store.RecordAsync(answer.Question.Mode.Mode, answer.Question.Target, answer.IsCorrect);
+    }
+
+    private async Task NextAsync()
+    {
+        Round.Next();
+        typed = "";
+        focusPending = true;
+        if (Round.IsFinished) await OnFinished.InvokeAsync();
+    }
+
+    private static string Verdict(Answer answer)
+    {
+        if (answer.IsCorrect) return "Richtig!";
+        if (answer.Check is not { } check) return $"Richtig wäre: {answer.Question.Mode.AnswerText(answer.Question.Target)}";
+        return new[] { check.Layout, check.Colors, check.Emblem }.Any(ok => ok) ? "Noch nicht ganz" : "Leider falsch";
+    }
+
+    private static RenderFragment PartLine(string text, bool ok) =>
+        @<li class="@(ok ? "ok" : "not-ok")">@text@(ok ? "" : " nicht")</li>;
+
+    private string TrackClass(int index) =>
+        index < Round.Answers.Count ? (Round.Answers[index].IsCorrect ? "right" : "wrong")
+        : index == Round.Index ? "current" : "";
+
+    private string OptionClass(Country option)
+    {
+        if (Round.CurrentAnswer is not { } answer) return "";
+        if (option == answer.Question.Target) return "right";
+        return answer.Question.Mode.AnswerText(option) == answer.Given ? "wrong" : "faded";
+    }
+}

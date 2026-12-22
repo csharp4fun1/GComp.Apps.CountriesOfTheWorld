@@ -11,6 +11,9 @@ public sealed class Progress
     public Dictionary<GameMode, HashSet<string>> Known { get; set; } = [];
 
     public RoundSettings Settings { get; set; } = new();
+
+    /// <summary>Die meisten richtigen Antworten je Turnier. Fehlt, solange es nicht zu Ende gespielt wurde.</summary>
+    public Dictionary<TournamentLevel, int> TournamentBest { get; set; } = [];
 }
 
 [JsonSourceGenerationOptions(UseStringEnumConverter = true)]
@@ -53,6 +56,13 @@ public sealed class ProgressStore(IJSRuntime js)
     public async Task SaveSettingsAsync(RoundSettings settings)
     {
         (await LoadAsync()).Settings = settings;
+        await SaveAsync();
+    }
+
+    public async Task RecordTournamentAsync(TournamentLevel level, int correct)
+    {
+        var best = (await LoadAsync()).TournamentBest;
+        best[level] = Math.Max(correct, best.GetValueOrDefault(level));
         await SaveAsync();
     }
 

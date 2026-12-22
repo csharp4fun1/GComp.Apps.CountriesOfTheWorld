@@ -125,6 +125,7 @@ a.mode:hover { translate: 0 -3px; }
 .mode-flag .flag { width: min(100%, 190px); }
 .pair { display: grid; gap: .35rem; font-size: 1.4rem; font-weight: 600; overflow-wrap: anywhere; hyphens: auto; }
 .blank { border: 2px dashed var(--ink-soft); border-radius: 10px; padding: .1rem .75rem; width: 5rem; color: var(--ink-soft); }
+.mode-tournament { grid-column: 1 / -1; background: var(--ink); color: var(--paper); }
 .mode-build .design { width: min(100%, 120px); }
 
 @media (min-width: 720px) {
@@ -132,7 +133,7 @@ a.mode:hover { translate: 0 -3px; }
     .mode-outline { flex-direction: row; align-items: center; }
     .mode-outline .outline { width: 60%; }
     .mode-outline .mode-text { flex: 1; }
-    .mode-build { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: flex-start; }
+    .mode-tournament { grid-column: span 2; }
 }
 
 /* Bedienelemente */
@@ -299,6 +300,46 @@ button.field { cursor: pointer; }
 .missed span { flex: 1; min-width: 0; }
 .missed strong { display: block; font-size: 1.15rem; }
 .missed .outline { width: 56px; height: 48px; flex: none; }
+
+/* Turnier */
+.bars { display: flex; align-items: flex-end; gap: 4px; width: 64px; height: 48px; flex: none; }
+.bars span { flex: 1; border-radius: 3px; background: var(--line); }
+.bars .filled { background: var(--action); }
+.mode-tournament .bars { width: 120px; height: 90px; gap: 7px; }
+
+.levels { display: grid; gap: .75rem; }
+.level {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1rem 1.25rem;
+    border: 3px solid transparent;
+    border-radius: var(--radius);
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.level strong { font-size: 1.3rem; font-weight: 700; }
+
+@media (hover: hover) {
+    .level:hover { border-color: var(--action); }
+}
+
+.answers { list-style: none; padding: 0; margin: 0 0 1.5rem; }
+.answers li { display: grid; grid-template-columns: 84px 1fr; gap: .25rem 1rem; align-items: center; padding: .9rem 0; border-bottom: 1px solid var(--line); }
+.answers .flag, .answers .design { width: 84px; }
+.answers .outline { width: 84px; height: 72px; }
+.answers p { margin: 0; }
+.answers strong { font-size: 1.15rem; }
+.answers .task { color: var(--ink-soft); font-size: .9rem; }
+.answers .given { font-weight: 600; }
+.answers .right { color: var(--right); }
+.answers .right::before { content: "✓ "; }
+.answers .wrong { color: var(--wrong); }
+.answers .wrong::before { content: "✗ "; }
+.answers .built { display: grid; gap: .5rem; }
 
 /* Start und Fehler */
 .loading { display: grid; place-content: center; gap: .5rem; min-height: 100dvh; text-align: center; }
